@@ -1,0 +1,1241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kodiak Notes</title>
+<meta name="theme-color" content="#DB4A40">
+<style>
+  :root {
+    --accent: #db4a40;
+    --accent-soft: rgba(219, 74, 64, 0.12);
+    --bg: #ffffff;
+    --sidebar: #f4f2f0;
+    --list: #fbfaf9;
+    --line: #e7e3df;
+    --text: #1f1d1b;
+    --body: #3b3733;
+    --muted: #8a847e;
+    --dim: #c3bdb7;
+    --hover: rgba(0, 0, 0, 0.04);
+    --selected: #ece8e4;
+    --mark: rgba(255, 214, 10, 0.4);
+    --code: rgba(0, 0, 0, 0.06);
+    --shadow: 0 1px 2px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.08);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1b1a;
+      --sidebar: #242220;
+      --list: #201f1d;
+      --line: #34312e;
+      --text: #ece8e4;
+      --body: #d4cfca;
+      --muted: #9a938c;
+      --dim: #5c5751;
+      --hover: rgba(255, 255, 255, 0.05);
+      --selected: #34312e;
+      --mark: rgba(255, 214, 10, 0.3);
+      --code: rgba(255, 255, 255, 0.08);
+      --accent-soft: rgba(219, 74, 64, 0.2);
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  .hidden { display: none !important; }
+
+  /* ---------- Gate screens (setup / sign in) ---------- */
+  .gate { min-height: 100%; display: grid; place-items: center; padding: 24px 16px; }
+  .gate-card { width: 100%; max-width: 420px; text-align: center; }
+  .gate-card .paw { width: 72px; height: 72px; border-radius: 18px; background: var(--accent); display: grid; place-items: center; margin: 0 auto 18px; }
+  .gate-card h1 { font-size: 26px; margin: 0 0 6px; }
+  .gate-card p { color: var(--muted); margin: 0 0 22px; }
+  .gate-card label { display: block; text-align: left; font-size: 13px; color: var(--muted); margin: 14px 0 6px; }
+  .gate-card input, .gate-card select {
+    width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--list); color: var(--text); font: inherit;
+  }
+  .primary { background: var(--accent); color: #fff; border-radius: 10px; padding: 11px 18px; font-weight: 600; width: 100%; margin-top: 20px; }
+  .link { color: var(--accent); font-size: 13px; margin-top: 14px; }
+  #apple-sign-in-button { display: flex; justify-content: center; min-height: 44px; }
+  .error { color: var(--accent); font-size: 13px; margin-top: 14px; white-space: pre-wrap; }
+
+  /* ---------- App layout ---------- */
+  .app { height: 100%; display: grid; grid-template-columns: 230px 330px 1fr; }
+  .pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .sidebar { background: var(--sidebar); border-right: 1px solid var(--line); }
+  .listpane { background: var(--list); border-right: 1px solid var(--line); }
+  .bar { height: 52px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 12px; }
+  .bar h2 { font-size: 17px; margin: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .icon-btn { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); flex: none; }
+  .icon-btn:hover { background: var(--hover); color: var(--text); }
+  .icon-btn svg { width: 19px; height: 19px; }
+  .back { display: none; }
+  .scroll { overflow-y: auto; flex: 1; min-height: 0; }
+
+  .nav { list-style: none; margin: 0; padding: 4px 8px 16px; }
+  .nav li button {
+    width: 100%; display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; text-align: left;
+  }
+  .nav li button:hover { background: var(--hover); }
+  .nav li button.active { background: var(--selected); font-weight: 600; }
+  .nav .ico { width: 18px; color: var(--accent); flex: none; display: grid; place-items: center; }
+  .nav .ico svg { width: 17px; height: 17px; }
+  .nav .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav .count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .section-title { font-size: 12px; font-weight: 600; color: var(--muted); padding: 12px 18px 4px; text-transform: uppercase; letter-spacing: .04em; }
+  .sidebar-foot { padding: 10px 14px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .sidebar-foot .status { flex: 1; }
+  #apple-sign-out-button { font-size: 12px; }
+
+  .search { margin: 0 12px 8px; position: relative; }
+  .search input {
+    width: 100%; padding: 8px 10px 8px 32px; border-radius: 9px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--text); font: inherit;
+  }
+  .search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--muted); }
+
+  .notes { list-style: none; margin: 0; padding: 0 8px 16px; }
+  .note-row { display: block; width: 100%; text-align: left; padding: 11px 12px; border-radius: 10px; margin-bottom: 2px; }
+  .note-row:hover { background: var(--hover); }
+  .note-row.active { background: var(--selected); }
+  .note-row .t { font-weight: 600; display: flex; gap: 6px; align-items: baseline; }
+  .note-row .t span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .note-row .pin { color: var(--accent); font-size: 11px; }
+  .note-row .p { color: var(--muted); font-size: 13.5px; font-weight: 300; margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .note-row .m { font-size: 12px; color: var(--muted); opacity: .8; margin-top: 4px; display: flex; gap: 8px; overflow: hidden; white-space: nowrap; }
+  .note-row .m .tag { color: var(--accent); }
+  .empty { color: var(--muted); text-align: center; padding: 48px 16px; }
+
+  /* ---------- Editor ---------- */
+  .detail { background: var(--bg); }
+  .detail .bar { justify-content: flex-end; }
+  .detail .bar .meta { flex: 1; color: var(--muted); font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .icon-btn.on { color: var(--accent); }
+  .trash-banner { background: var(--accent-soft); color: var(--accent); text-align: center; font-size: 13px; padding: 7px; }
+  .doc { max-width: 740px; margin: 0 auto; padding: 12px 32px 120px; }
+
+  .editor { position: relative; }
+  .editor .hl, .editor textarea {
+    font: 300 16px/1.7 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    letter-spacing: normal; tab-size: 4;
+    white-space: pre-wrap; overflow-wrap: break-word; word-break: normal;
+    margin: 0; padding: 0; border: 0;
+  }
+  .editor .hl { color: var(--body); min-height: 60vh; pointer-events: none; }
+  .editor textarea {
+    position: absolute; inset: 0; width: 100%; height: 100%; resize: none; outline: none; overflow: hidden;
+    background: transparent; color: transparent; caret-color: var(--text);
+  }
+  .editor textarea::selection { background: rgba(219, 74, 64, 0.25); color: transparent; }
+  .hl .mk { color: var(--dim); }
+  .hl .h { color: var(--text); text-shadow: 0.5px 0 0 currentColor, -0.5px 0 0 currentColor, 0 0.3px 0 currentColor; }
+  .hl .h1 { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+  .hl .b { color: var(--text); text-shadow: 0.35px 0 0 currentColor, -0.35px 0 0 currentColor; }
+  .hl .i { color: var(--text); text-decoration: underline dotted var(--dim); text-underline-offset: 4px; }
+  .hl .s { text-decoration: line-through; color: var(--muted); }
+  .hl .hi { background: var(--mark); border-radius: 3px; }
+  .hl .c { background: var(--code); border-radius: 4px; }
+  .hl .tg { color: var(--accent); background: var(--accent-soft); border-radius: 4px; }
+  .hl .lm, .hl .box { color: var(--accent); }
+  .hl .done { color: var(--muted); text-decoration: line-through; }
+  .hl .q { color: var(--muted); }
+  .hl .ln { color: var(--accent); text-decoration: underline; }
+
+  /* Rendered preview */
+  .preview { font-size: 16px; line-height: 1.7; font-weight: 300; color: var(--body); overflow-wrap: break-word; }
+  .preview strong { font-weight: 600; color: var(--text); }
+  .preview h1, .preview h2, .preview h3, .preview h4 { line-height: 1.25; margin: 0.9em 0 0.35em; color: var(--text); font-weight: 700; }
+  .preview h1 { font-size: 1.75em; } .preview h2 { font-size: 1.45em; } .preview h3 { font-size: 1.25em; font-weight: 600; }
+  .preview > :first-child { margin-top: 0.2em; }
+  .preview p { margin: 0 0 0.55em; }
+  .preview ul, .preview ol { margin: 0 0 0.55em; padding-left: 1.4em; }
+  .preview ul.todo { list-style: none; padding-left: 0.2em; }
+  .preview ul.todo li { display: flex; gap: 10px; align-items: flex-start; }
+  .preview ul.todo input { margin-top: 0.42em; accent-color: var(--accent); width: 16px; height: 16px; flex: none; cursor: pointer; }
+  .preview li.done span { text-decoration: line-through; color: var(--muted); }
+  .preview li::marker { color: var(--accent); }
+  .preview blockquote { margin: 0 0 0.55em; padding-left: 14px; border-left: 3px solid var(--accent); color: var(--muted); font-style: italic; }
+  .preview code { background: var(--code); border-radius: 4px; padding: 0.1em 0.35em; font-size: 0.88em; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .preview pre { background: var(--code); border-radius: 8px; padding: 12px 14px; overflow-x: auto; }
+  .preview pre code { background: none; padding: 0; }
+  .preview mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2px; }
+  .preview a { color: var(--accent); }
+  .preview .tag { color: var(--accent); background: var(--accent-soft); border-radius: 4px; padding: 0 3px; cursor: pointer; }
+  .preview hr { border: 0; border-top: 1px solid var(--line); margin: 1.2em 0; }
+
+  /* Attachments */
+  .attachments { display: flex; gap: 10px; overflow-x: auto; padding: 12px 32px; max-width: 740px; margin: 0 auto; scrollbar-width: thin; }
+  .att { flex: none; width: 84px; text-align: left; }
+  .att .thumb { width: 84px; height: 84px; border-radius: 10px; overflow: hidden; background: var(--code); border: 1px solid var(--line); display: grid; place-items: center; position: relative; color: var(--muted); }
+  .att .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .att .thumb svg { width: 28px; height: 28px; }
+  .att .badge { position: absolute; right: 5px; bottom: 5px; background: var(--accent); color: #fff; font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 8px; }
+  .att .cap { font-size: 11px; color: var(--muted); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .att:hover .thumb { border-color: var(--accent); }
+  .row-flex { display: flex; gap: 10px; align-items: flex-start; }
+  .row-flex .main { flex: 1; min-width: 0; }
+  .row-thumb { width: 46px; height: 46px; border-radius: 8px; object-fit: cover; flex: none; margin-top: 2px; border: 1px solid var(--line); }
+  .lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: grid; place-items: center; z-index: 20; padding: 24px; }
+  .lightbox img { max-width: calc(100vw - 48px); max-height: calc(100vh - 110px); object-fit: contain; border-radius: 6px; box-shadow: var(--shadow); }
+  .lightbox .lb-bar { position: absolute; top: 12px; right: 12px; display: flex; gap: 8px; }
+  .lightbox .lb-bar a, .lightbox .lb-bar button { color: #fff; background: rgba(255,255,255,.15); border-radius: 18px; padding: 7px 14px; font-size: 13px; text-decoration: none; }
+  .lightbox .lb-name { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; color: rgba(255,255,255,.8); font-size: 13px; }
+  @media (max-width: 860px) { .attachments { padding: 10px 16px; } }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--text); color: var(--bg);
+    padding: 9px 16px; border-radius: 20px; font-size: 13px; box-shadow: var(--shadow); z-index: 10;
+  }
+
+  /* ---------- Narrow screens: one pane at a time, like the iPhone app ---------- */
+  @media (max-width: 860px) {
+    .app { grid-template-columns: 1fr; }
+    .app > .pane { display: none; }
+    .app[data-view="sidebar"] .sidebar,
+    .app[data-view="list"] .listpane,
+    .app[data-view="detail"] .detail { display: flex; }
+    .back { display: grid; }
+    .sidebar, .listpane { border-right: 0; }
+    .doc { padding: 8px 16px 120px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Setup: first run without an API token -->
+<section id="setup" class="gate hidden">
+  <form class="gate-card" id="setup-form">
+    <div class="paw"><svg width="40" height="40" viewBox="0 0 100 100" fill="#fff"><ellipse cx="50" cy="64" rx="20" ry="18"/><ellipse cx="28" cy="40" rx="8" ry="9.5"/><ellipse cx="42" cy="28" rx="8.5" ry="10"/><ellipse cx="58" cy="28" rx="8.5" ry="10"/><ellipse cx="72" cy="40" rx="8" ry="9.5"/></svg></div>
+    <h1>Connect Kodiak</h1>
+    <p>Paste the CloudKit web API token for your Kodiak container. This only needs doing once per browser.</p>
+    <label for="cfg-container">iCloud container</label>
+    <input id="cfg-container" required autocomplete="off" spellcheck="false">
+    <label for="cfg-token">API token</label>
+    <input id="cfg-token" required autocomplete="off" spellcheck="false" placeholder="Paste token from CloudKit Console">
+    <label for="cfg-env">Environment</label>
+    <select id="cfg-env">
+      <option value="development">Development (apps run from Xcode)</option>
+      <option value="production">Production (TestFlight / App Store)</option>
+    </select>
+    <button class="primary" type="submit">Continue</button>
+    <div><button class="link" type="button" id="open-demo">Try it with sample notes</button></div>
+  </form>
+</section>
+
+<!-- Sign in with Apple -->
+<section id="signin" class="gate hidden">
+  <div class="gate-card">
+    <div class="paw"><svg width="40" height="40" viewBox="0 0 100 100" fill="#fff"><ellipse cx="50" cy="64" rx="20" ry="18"/><ellipse cx="28" cy="40" rx="8" ry="9.5"/><ellipse cx="42" cy="28" rx="8.5" ry="10"/><ellipse cx="58" cy="28" rx="8.5" ry="10"/><ellipse cx="72" cy="40" rx="8" ry="9.5"/></svg></div>
+    <h1>Kodiak</h1>
+    <p>Sign in with the Apple Account your iPhone and iPad use to see your notes.</p>
+    <div id="apple-sign-in-button"></div>
+    <div id="signin-error" class="error hidden"></div>
+    <div><button class="link" type="button" id="reset-config">Change connection settings</button></div>
+  </div>
+</section>
+
+<!-- Loading -->
+<section id="loading" class="gate">
+  <div class="gate-card"><p>Loading…</p></div>
+</section>
+
+<!-- Main app -->
+<main id="app" class="app hidden" data-view="list">
+  <nav class="pane sidebar" aria-label="Filters and tags">
+    <div class="bar"><h2>Kodiak</h2></div>
+    <div class="scroll"><ul class="nav" id="filters"></ul>
+      <div class="section-title" id="tags-title">Tags</div>
+      <ul class="nav" id="tags"></ul>
+    </div>
+    <div class="sidebar-foot">
+      <span class="status" id="status">Syncing…</span>
+      <button class="icon-btn" id="refresh" title="Sync now" aria-label="Sync now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+      <div id="apple-sign-out-button"></div>
+    </div>
+  </nav>
+
+  <section class="pane listpane" aria-label="Notes">
+    <div class="bar">
+      <button class="icon-btn back" id="back-to-sidebar" aria-label="Show filters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <h2 id="list-title">Notes</h2>
+      <button class="icon-btn" id="empty-trash" title="Empty Trash" aria-label="Empty Trash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
+      <button class="icon-btn" id="new-note" title="New note (Alt+N)" aria-label="New note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+    </div>
+    <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="search" type="search" placeholder="Search notes" aria-label="Search notes"></div>
+    <div class="scroll"><ul class="notes" id="notes"></ul></div>
+  </section>
+
+  <section class="pane detail" aria-label="Editor">
+    <div class="bar">
+      <button class="icon-btn back" id="back-to-list" aria-label="Back to notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <span class="meta" id="meta"></span>
+      <button class="icon-btn" id="toggle-preview" title="Preview (Alt+P)" aria-label="Toggle preview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <button class="icon-btn" id="toggle-pin" title="Pin" aria-label="Pin note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 3h6l-1 6 4 4v2H6v-2l4-4Z"/></svg></button>
+      <button class="icon-btn" id="restore" title="Restore" aria-label="Restore note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+      <button class="icon-btn" id="trash" title="Move to Trash" aria-label="Move to Trash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
+    </div>
+    <div class="trash-banner hidden" id="trash-banner">This note is in the Trash</div>
+    <div class="scroll" id="detail-scroll">
+      <div class="empty" id="no-selection">Pick a note or create a new one.</div>
+      <div class="attachments hidden" id="attachments" aria-label="Attachments"></div>
+      <div class="doc hidden" id="doc">
+        <div class="editor" id="editor"><div class="hl" id="hl"></div><textarea id="input" spellcheck="true" aria-label="Note text"></textarea></div>
+        <div class="preview hidden" id="preview"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="lightbox hidden" id="lightbox" role="dialog" aria-label="Picture">
+  <div class="lb-bar"><a id="lb-open" target="_blank" rel="noopener">Open original</a><button id="lb-close" type="button">Close</button></div>
+  <img id="lb-img" alt="">
+  <div class="lb-name" id="lb-name"></div>
+</div>
+<div class="toast hidden" id="toast" role="status"></div>
+
+<script>
+"use strict";
+
+/* ======================================================================
+   Settings. These can also be entered on the setup screen, which saves
+   them in this browser. Fill them in here if you host the page for
+   yourself and don't want the setup screen.
+   ====================================================================== */
+const DEFAULTS = {
+  containerIdentifier: "iCloud.com.waltbarr.Kodiak",
+  apiToken: "",
+  environment: "development"
+};
+
+// SwiftData stores notes through Core Data's CloudKit mirroring:
+// record type "CD_Note", fields prefixed "CD_", in this private zone.
+const ZONE_ID = { zoneName: "com.apple.coredata.cloudkit.zone" };
+const RECORD_TYPE = "CD_Note";
+
+/* ---------------------------------------------------------------- utils */
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} }
+};
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+  const r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16);
+})).toUpperCase();
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.remove("hidden");
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.add("hidden"), 2600);
+}
+function relTime(ms) {
+  const s = (Date.now() - ms) / 1000;
+  if (s < 45) return "now";
+  if (s < 3600) return Math.round(s / 60) + " min ago";
+  if (s < 86400) return Math.round(s / 3600) + " hr ago";
+  const d = new Date(ms);
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+}
+
+/* ------------------------------------------------- note text (mirrors the Swift code) */
+const TAG_RE = /(^|\s)#([\p{L}_][\p{L}\p{N}_\-]*(?:\/[\p{L}\p{N}_\-]+)*)/gmu;
+function parseTags(text) {
+  const masked = text.replace(/```[\s\S]*?```|`[^`\n]*`/g, m => " ".repeat(m.length));
+  const seen = new Set(), out = [];
+  for (const m of masked.matchAll(TAG_RE)) {
+    const t = m[2].toLowerCase();
+    if (!seen.has(t)) { seen.add(t); out.push(t); }
+  }
+  return out;
+}
+function noteTitle(text) {
+  for (const line of text.split("\n")) {
+    const t = line.replace(/^#+/, "").trim();
+    if (t) return t;
+  }
+  return "Untitled";
+}
+function notePreview(text) {
+  const lines = text.split("\n").map(l => l.trim()).filter(Boolean).slice(1, 5);
+  return lines.map(l => l.replace(TAG_RE, "$1")
+      .replace(/^(#{1,6}\s+|[-*+]\s+\[[ xX]\]\s+|[-*+]\s+|>\s*)/, "")
+      .replace(/[*_~`=]/g, "").trim())
+    .filter(Boolean).join(" ").slice(0, 160);
+}
+function isBlank(text) {
+  return text.replace(TAG_RE, "$1").replace(/[#\s]/g, "") === "";
+}
+const hasOpenTodos = (text) => text.includes("- [ ]");
+function expandTagTree(tags) {
+  const all = new Set();
+  for (const t of tags) { const p = t.split("/"); for (let i = 1; i <= p.length; i++) all.add(p.slice(0, i).join("/")); }
+  return [...all].sort((a, b) => {
+    const A = a.split("/"), B = b.split("/");
+    for (let i = 0; i < Math.min(A.length, B.length); i++) if (A[i] !== B[i]) return A[i] < B[i] ? -1 : 1;
+    return A.length - B.length;
+  });
+}
+
+/* ------------------------------------------------- Markdown: live highlight */
+function inlineHL(s) {
+  // s is already HTML-escaped. Only wraps text in spans, never removes characters,
+  // so the highlight layer stays aligned with the textarea above it.
+  const codes = [];
+  s = s.replace(/`[^`]+`/g, m => { codes.push(m); return "\u0000" + (codes.length - 1) + "\u0000"; });
+  s = s.replace(/(\*\*|__)(?=\S)(.+?)(?<=\S)\1/g, '<span class="b"><span class="mk">$1</span>$2<span class="mk">$1</span></span>')
+       .replace(/(^|[^*\w])\*(?![\s*])(.+?)(?<![\s*])\*(?![*\w])/g, '$1<span class="i"><span class="mk">*</span>$2<span class="mk">*</span></span>')
+       .replace(/(^|[^_\w])_(?![\s_])(.+?)(?<![\s_])_(?![_\w])/g, '$1<span class="i"><span class="mk">_</span>$2<span class="mk">_</span></span>')
+       .replace(/~~(?=\S)(.+?)(?<=\S)~~/g, '<span class="mk">~~</span><span class="s">$1</span><span class="mk">~~</span>')
+       .replace(/==(?=\S)(.+?)(?<=\S)==/g, '<span class="mk">==</span><span class="hi">$1</span><span class="mk">==</span>')
+       .replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, '<span class="mk">[</span><span class="ln">$1</span><span class="mk">]($2)</span>')
+       .replace(/(^|\s)(#[\p{L}_][\p{L}\p{N}_\-]*(?:\/[\p{L}\p{N}_\-]+)*)/gu, '$1<span class="tg">$2</span>');
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => '<span class="c">' + codes[+i] + "</span>");
+}
+function highlight(text) {
+  const out = [];
+  let inCode = false;
+  for (const raw of text.split("\n")) {
+    const line = esc(raw);
+    if (/^```/.test(raw)) { inCode = !inCode; out.push('<span class="c">' + line + "</span>"); continue; }
+    if (inCode) { out.push('<span class="c">' + line + "</span>"); continue; }
+    let m;
+    if ((m = raw.match(/^(#{1,6})([ \t].*)$/))) {
+      out.push('<span class="h' + (m[1].length === 1 ? " h1" : "") + '"><span class="mk">' + m[1] + "</span>" + inlineHL(esc(m[2])) + "</span>");
+    } else if ((m = raw.match(/^(\s*[-*+] )(\[[ xX]\])(.*)$/))) {
+      const done = m[2] !== "[ ]";
+      out.push('<span class="lm">' + esc(m[1]) + '</span><span class="box">' + m[2] + "</span>" +
+               (done ? '<span class="done">' + esc(m[3]) + "</span>" : inlineHL(esc(m[3]))));
+    } else if ((m = raw.match(/^(\s*(?:[-*+]|\d+\.) )(.*)$/))) {
+      out.push('<span class="lm">' + esc(m[1]) + "</span>" + inlineHL(esc(m[2])));
+    } else if (/^>/.test(raw)) {
+      out.push('<span class="q"><span class="lm">&gt;</span>' + inlineHL(line.slice(4)) + "</span>");
+    } else if (/^(-{3,}|\*{3,})\s*$/.test(raw)) {
+      out.push('<span class="mk">' + line + "</span>");
+    } else {
+      out.push(inlineHL(line));
+    }
+  }
+  // A trailing space keeps the last empty line's height in sync with the textarea.
+  return out.join("\n") + "\n ";
+}
+
+/* ------------------------------------------------- Markdown: rendered preview */
+function inlineMD(s) {
+  const codes = [];
+  s = s.replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return "\u0000" + (codes.length - 1) + "\u0000"; });
+  s = s.replace(/(\*\*|__)(?=\S)(.+?)(?<=\S)\1/g, "<strong>$2</strong>")
+       .replace(/(^|[^*\w])\*(?![\s*])(.+?)(?<![\s*])\*(?![*\w])/g, "$1<em>$2</em>")
+       .replace(/(^|[^_\w])_(?![\s_])(.+?)(?<![\s_])_(?![_\w])/g, "$1<em>$2</em>")
+       .replace(/~~(?=\S)(.+?)(?<=\S)~~/g, "<del>$1</del>")
+       .replace(/==(?=\S)(.+?)(?<=\S)==/g, "<mark>$1</mark>")
+       .replace(/\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+       .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>')
+       .replace(/(^|\s)#([\p{L}_][\p{L}\p{N}_\-]*(?:\/[\p{L}\p{N}_\-]+)*)/gu, (m, pre, tag) =>
+         pre + '<span class="tag" data-tag="' + tag.toLowerCase() + '">#' + tag + "</span>");
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => "<code>" + codes[+i] + "</code>");
+}
+function renderMarkdown(text) {
+  const lines = text.split("\n");
+  const html = [];
+  let i = 0;
+  while (i < lines.length) {
+    const raw = lines[i];
+    if (/^```/.test(raw)) {
+      const buf = [];
+      i++;
+      while (i < lines.length && !/^```/.test(lines[i])) buf.push(esc(lines[i++]));
+      i++;
+      html.push("<pre><code>" + buf.join("\n") + "</code></pre>");
+      continue;
+    }
+    let m;
+    if ((m = raw.match(/^(#{1,6})\s+(.*)$/))) {
+      const n = Math.min(m[1].length, 4);
+      html.push("<h" + n + ">" + inlineMD(esc(m[2])) + "</h" + n + ">"); i++; continue;
+    }
+    if (/^(-{3,}|\*{3,})\s*$/.test(raw)) { html.push("<hr>"); i++; continue; }
+    if (/^\s*[-*+] \[[ xX]\]/.test(raw)) {
+      const items = [];
+      while (i < lines.length && (m = lines[i].match(/^\s*[-*+] \[([ xX])\] ?(.*)$/))) {
+        const done = m[1] !== " ";
+        items.push('<li class="' + (done ? "done" : "") + '"><input type="checkbox" data-line="' + i + '"' + (done ? " checked" : "") +
+                   ' aria-label="Toggle todo"><span>' + inlineMD(esc(m[2])) + "</span></li>");
+        i++;
+      }
+      html.push('<ul class="todo">' + items.join("") + "</ul>"); continue;
+    }
+    if (/^\s*[-*+] /.test(raw)) {
+      const items = [];
+      while (i < lines.length && /^\s*[-*+] /.test(lines[i]) && !/^\s*[-*+] \[[ xX]\]/.test(lines[i])) {
+        items.push("<li>" + inlineMD(esc(lines[i].replace(/^\s*[-*+] /, ""))) + "</li>"); i++;
+      }
+      html.push("<ul>" + items.join("") + "</ul>"); continue;
+    }
+    if ((m = raw.match(/^\s*(\d+)\. /))) {
+      const start = +m[1], items = [];
+      while (i < lines.length && /^\s*\d+\. /.test(lines[i])) {
+        items.push("<li>" + inlineMD(esc(lines[i].replace(/^\s*\d+\. /, ""))) + "</li>"); i++;
+      }
+      html.push('<ol start="' + start + '">' + items.join("") + "</ol>"); continue;
+    }
+    if (/^>/.test(raw)) {
+      const buf = [];
+      while (i < lines.length && /^>/.test(lines[i])) buf.push(inlineMD(esc(lines[i++].replace(/^>\s?/, ""))));
+      html.push("<blockquote>" + buf.join("<br>") + "</blockquote>"); continue;
+    }
+    if (!raw.trim()) { i++; continue; }
+    const buf = [];
+    while (i < lines.length && lines[i].trim() && !/^(#{1,6}\s|```|>|\s*[-*+] |\s*\d+\. |(-{3,}|\*{3,})\s*$)/.test(lines[i])) {
+      buf.push(inlineMD(esc(lines[i++])));
+    }
+    html.push("<p>" + buf.join("<br>") + "</p>");
+  }
+  return html.join("");
+}
+
+/* ======================================================================
+   Data sources
+   ====================================================================== */
+function fromFields(recordName, f, changeTag) {
+  const v = (k, d) => (f[k] && f[k].value != null ? f[k].value : d);
+  return {
+    id: recordName,
+    changeTag,
+    text: v("CD_text", ""),
+    textAssetURL: f.CD_text_ckAsset && f.CD_text_ckAsset.value ? f.CD_text_ckAsset.value.downloadURL : null,
+    createdAt: v("CD_createdAt", Date.now()),
+    modifiedAt: v("CD_modifiedAt", Date.now()),
+    pinned: !!v("CD_isPinned", 0),
+    trashed: !!v("CD_isTrashed", 0),
+    trashedAt: v("CD_trashedAt", null)
+  };
+}
+const ATTACHMENT_TYPE = "CD_Attachment";
+/** An asset field (big values) or a bytes field (small values, base64) -> a URL. */
+function binaryURL(f, name, mime) {
+  const asset = f[name + "_ckAsset"];
+  if (asset && asset.value && asset.value.downloadURL) return asset.value.downloadURL;
+  const bytes = f[name];
+  if (bytes && bytes.value) return "data:" + mime + ";base64," + bytes.value;
+  return null;
+}
+function fromAttachmentFields(recordName, f) {
+  const v = (k, d) => (f[k] && f[k].value != null ? f[k].value : d);
+  const noteRef = v("CD_note", null);
+  const kind = v("CD_kind", "image");
+  const filename = v("CD_filename", kind === "pdf" ? "Attachment.pdf" : "Photo.jpg");
+  const mime = kind === "pdf" ? "application/pdf" : (/\.png$/i.test(filename) ? "image/png" : "image/jpeg");
+  return {
+    id: recordName,
+    noteId: noteRef && typeof noteRef === "object" ? noteRef.recordName : noteRef,
+    filename, kind, mime,
+    detail: v("CD_detail", ""),
+    byteCount: v("CD_byteCount", 0),
+    createdAt: v("CD_createdAt", 0),
+    thumbURL: binaryURL(f, "CD_thumbnail", "image/jpeg"),
+    fileURL: binaryURL(f, "CD_data", mime)
+  };
+}
+/** Above this size the text is uploaded as a file, because a CloudKit record holds at most 1 MB. */
+const INLINE_TEXT_LIMIT = 700 * 1024;
+
+function toFields(n, isNew) {
+  const ts = (x) => ({ value: x, type: "TIMESTAMP" });
+  const f = {
+    CD_text: { value: n.text, type: "STRING" },
+    CD_tagsRaw: { value: parseTags(n.text).join(" "), type: "STRING" },
+    CD_modifiedAt: ts(n.modifiedAt),
+    CD_isPinned: { value: n.pinned ? 1 : 0, type: "INT64" },
+    CD_isTrashed: { value: n.trashed ? 1 : 0, type: "INT64" },
+    CD_trashedAt: n.trashedAt ? ts(n.trashedAt) : { value: null }
+  };
+  if (new Blob([n.text]).size > INLINE_TEXT_LIMIT) {
+    f.CD_text = { value: null };
+    f.CD_text_ckAsset = { value: new Blob([n.text], { type: "text/plain" }) };
+  } else if (n.textAssetURL) {
+    f.CD_text_ckAsset = { value: null };   // text now lives inline
+  }
+  if (isNew) {
+    f.CD_createdAt = ts(n.createdAt);
+    f.CD_entityName = { value: "Note", type: "STRING" };
+  }
+  return f;
+}
+
+/** Reads and writes the SwiftData/CloudKit records in the user's private database. */
+class CloudSource {
+  constructor(cfg) { this.cfg = cfg; this.token = null; }
+
+  async start(onSignedIn, onSignedOut) {
+    await loadScript("https://cdn.apple-cloudkit.com/ck/2/cloudkit.js");
+    CloudKit.configure({
+      locale: navigator.language || "en-us",
+      containers: [{
+        containerIdentifier: this.cfg.containerIdentifier,
+        apiTokenAuth: {
+          apiToken: this.cfg.apiToken,
+          persist: true,
+          signInButton: { id: "apple-sign-in-button", theme: "black" },
+          signOutButton: { id: "apple-sign-out-button", theme: "white-with-outline" }
+        },
+        environment: this.cfg.environment
+      }]
+    });
+    this.container = CloudKit.getDefaultContainer();
+    this.db = this.container.privateCloudDatabase;
+    const watchSignIn = () => this.container.whenUserSignsIn().then(() => { watchSignOut(); onSignedIn(); }).catch(onError);
+    const watchSignOut = () => this.container.whenUserSignsOut().then(() => { this.token = null; watchSignIn(); onSignedOut(); });
+    const onError = (e) => onSignedOut(e);
+    const who = await this.container.setUpAuth();
+    if (who) { watchSignOut(); onSignedIn(); } else { watchSignIn(); onSignedOut(); }
+  }
+
+  /** Fetches only what changed since the last sync. Returns {upserts, deletes}. */
+  async changes() {
+    const upserts = [], deletes = [], attachments = [];
+    let more = true;
+    while (more) {
+      const resp = await this.db.fetchRecordZoneChanges([{ zoneID: ZONE_ID, syncToken: this.token || undefined }]);
+      if (resp.hasErrors) {
+        const err = resp.errors[0];
+        if (err.ckErrorCode === "ZONE_NOT_FOUND") return { upserts, deletes, attachments, empty: true };
+        if (err.ckErrorCode === "CHANGE_TOKEN_EXPIRED") { this.token = null; continue; }
+        throw err;
+      }
+      const zone = resp.zones[0];
+      for (const r of zone.records) {
+        if (r.deleted) deletes.push(r.recordName);
+        else if (r.recordType === RECORD_TYPE) upserts.push(fromFields(r.recordName, r.fields, r.recordChangeTag));
+        else if (r.recordType === ATTACHMENT_TYPE) attachments.push(fromAttachmentFields(r.recordName, r.fields));
+      }
+      this.token = zone.syncToken;
+      more = zone.moreComing;
+    }
+    // Very long notes are stored by CloudKit as a file instead of a text field.
+    await Promise.all(upserts.filter(n => n.textAssetURL && !n.text).map(async n => {
+      try { n.text = await (await fetch(n.textAssetURL)).text(); } catch {}
+    }));
+    return { upserts, deletes, attachments };
+  }
+
+  /** Download links expire after a while, so fetch a fresh one when a file is opened. */
+  async freshFileURL(att) {
+    try {
+      const resp = await this.db.fetchRecords([{ recordName: att.id, zoneID: ZONE_ID }], { zoneID: ZONE_ID });
+      if (!resp.hasErrors && resp.records[0]) return fromAttachmentFields(att.id, resp.records[0].fields).fileURL;
+    } catch (e) { console.error(e); }
+    return att.fileURL;
+  }
+
+  async save(n, isNew) {
+    const record = { recordType: RECORD_TYPE, recordName: n.id, zoneID: ZONE_ID, fields: toFields(n, isNew) };
+    if (!isNew && n.changeTag) record.recordChangeTag = n.changeTag;
+    let resp = await this.db.saveRecords([record], { zoneID: ZONE_ID });
+    if (resp.hasErrors) {
+      const err = resp.errors[0];
+      if (err.ckErrorCode === "CONFLICT" && err.serverRecord) {
+        // Edited elsewhere at the same time: keep this browser's text, on top of the latest version.
+        record.recordChangeTag = err.serverRecord.recordChangeTag;
+        resp = await this.db.saveRecords([record], { zoneID: ZONE_ID });
+        if (resp.hasErrors) throw resp.errors[0];
+      } else if (err.ckErrorCode === "ZONE_NOT_FOUND") {
+        await this.db.saveRecordZones([ZONE_ID]);
+        return this.save(n, isNew);
+      } else {
+        throw err;
+      }
+    }
+    n.changeTag = resp.records[0].recordChangeTag;
+    n.textAssetURL = null;
+  }
+
+  async remove(ids) {
+    const resp = await this.db.deleteRecords(ids.map(id => ({ recordName: id, zoneID: ZONE_ID })), { zoneID: ZONE_ID });
+    if (resp.hasErrors) throw resp.errors[0];
+  }
+}
+
+/** Sample notes kept in memory, for trying the web app without an iCloud connection. */
+class DemoSource {
+  constructor() {
+    const now = Date.now(), min = 60000;
+    this.notes = [
+      { text: "# Grocery list\nThings for **the weekend** and ==tonight==\n- [x] milk\n- [ ] eggs\n- [ ] coffee beans\n#home/shopping #errands", modifiedAt: now - 3 * min, pinned: true },
+      { text: "# iPad meeting notes\nDiscuss the *launch* plan\n1. Design review\n2. Ship it\n> Keep scope small.\n#work", modifiedAt: now - 40 * min },
+      { text: "# Reading list\n- The Overstory\n- A Psalm for the Wild-Built\n- [Kodiak docs](https://example.com)\n#books", modifiedAt: now - 26 * 60 * min },
+      { text: "# Trip ideas\n~~Lisbon~~ Porto in spring\n`flights < $600`\n#travel #home", modifiedAt: now - 4 * 24 * 60 * min },
+      { text: "# Old draft\nSomething I don't need anymore.", modifiedAt: now - 9 * 24 * 60 * min, trashed: true, trashedAt: now - 2 * 24 * 60 * min }
+    ].map(n => ({ id: uuid(), createdAt: n.modifiedAt, pinned: false, trashed: false, trashedAt: null, ...n }));
+    const grocery = this.notes[0].id, meeting = this.notes[1].id;
+    const photo = demoPhotoURL();
+    this.attachments = [
+      { id: uuid(), noteId: grocery, filename: "Market.jpg", kind: "image", mime: "image/svg+xml", detail: "1600 × 1200", createdAt: 1, thumbURL: photo, fileURL: photo },
+      { id: uuid(), noteId: meeting, filename: "Launch plan.pdf", kind: "pdf", mime: "application/pdf", detail: "1 page", createdAt: 2, thumbURL: null, fileURL: demoPDFURL() }
+    ];
+    this.sent = false;
+  }
+  async start(onSignedIn) { onSignedIn(); }
+  async freshFileURL(att) { return att.fileURL; }
+  async changes() {
+    if (this.sent) return { upserts: [], deletes: [], attachments: [] };
+    this.sent = true;
+    return { upserts: this.notes.map(n => ({ ...n })), deletes: [], attachments: this.attachments.map(a => ({ ...a })) };
+  }
+  async save() { await new Promise(r => setTimeout(r, 150)); }
+  async remove() {}
+}
+
+function demoPhotoURL() {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200" viewBox="0 0 160 120">' +
+    '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6c28b"/><stop offset="1" stop-color="#e2725b"/></linearGradient></defs>' +
+    '<rect width="160" height="120" fill="url(#g)"/><circle cx="118" cy="34" r="14" fill="#fff3d6"/>' +
+    '<path d="M0 90 L40 60 L70 82 L100 55 L160 95 V120 H0Z" fill="#7a4e3a"/><path d="M0 104 L50 84 L90 100 L130 86 L160 100 V120 H0Z" fill="#4f3328"/></svg>';
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+function demoPDFURL() {
+  const objs = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    null,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
+  ];
+  const content = "BT /F1 28 Tf 72 700 Td (Launch plan) Tj /F1 14 Tf 0 -36 Td (A sample PDF attachment.) Tj ET";
+  objs[3] = "<< /Length " + content.length + " >>\nstream\n" + content + "\nendstream";
+  let pdf = "%PDF-1.4\n", offsets = [];
+  objs.forEach((o, i) => { offsets.push(pdf.length); pdf += (i + 1) + " 0 obj\n" + o + "\nendobj\n"; });
+  const xref = pdf.length;
+  pdf += "xref\n0 " + (objs.length + 1) + "\n0000000000 65535 f \n" + offsets.map(o => String(o).padStart(10, "0") + " 00000 n \n").join("");
+  pdf += "trailer\n<< /Size " + (objs.length + 1) + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF";
+  return URL.createObjectURL(new Blob([pdf], { type: "application/pdf" }));
+}
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = src; s.async = true; s.onload = resolve;
+    s.onerror = () => reject(new Error("Couldn't load CloudKit JS from Apple. Check your connection."));
+    document.head.appendChild(s);
+  });
+}
+
+/* ======================================================================
+   App state + rendering
+   ====================================================================== */
+const state = {
+  source: null,
+  notes: new Map(),        // id -> note
+  attachments: new Map(),  // id -> attachment (read-only on the web)
+  filter: { kind: "all" }, // all | untagged | todo | today | trash | tag
+  search: "",
+  selectedId: null,
+  preview: false,
+  dirty: new Set(),        // ids with edits not yet saved
+  newIds: new Set(),       // ids created here and not yet saved
+  lastSync: null,
+  syncing: false
+};
+
+const FILTERS = [
+  { kind: "all", name: "Notes", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>' },
+  { kind: "untagged", name: "Untagged", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><path d="M3 3l18 18"/></svg>' },
+  { kind: "todo", name: "Todo", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 2 2 3-3M3 16l2 2 3-3M12 7h9M12 17h9"/></svg>' },
+  { kind: "today", name: "Today", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>' },
+  { kind: "trash", name: "Trash", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>' }
+];
+const TAG_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 9h14M5 15h14M10 3 8 21M16 3l-2 18"/></svg>';
+
+function includes(filter, n) {
+  if (filter.kind === "trash") return n.trashed;
+  if (n.trashed) return false;
+  switch (filter.kind) {
+    case "untagged": return parseTags(n.text).length === 0;
+    case "todo": return hasOpenTodos(n.text);
+    case "today": return new Date(n.modifiedAt).toDateString() === new Date().toDateString();
+    case "tag": return parseTags(n.text).some(t => t === filter.tag || t.startsWith(filter.tag + "/"));
+    default: return true;
+  }
+}
+const sameFilter = (a, b) => a.kind === b.kind && a.tag === b.tag;
+const filterName = (f) => f.kind === "tag" ? "#" + f.tag : FILTERS.find(x => x.kind === f.kind).name;
+
+function visibleNotes() {
+  const q = state.search.trim().toLowerCase();
+  const list = [...state.notes.values()]
+    .filter(n => includes(state.filter, n))
+    .filter(n => !q || n.text.toLowerCase().includes(q))
+    .sort((a, b) => b.modifiedAt - a.modifiedAt);
+  return state.filter.kind === "trash" ? list : [...list.filter(n => n.pinned), ...list.filter(n => !n.pinned)];
+}
+
+function renderSidebar() {
+  const all = [...state.notes.values()];
+  const navItem = (f, name, icon, depth = 0) => {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.className = sameFilter(f, state.filter) ? "active" : "";
+    b.style.paddingLeft = (10 + depth * 16) + "px";
+    b.innerHTML = '<span class="ico">' + icon + '</span><span class="name"></span><span class="count"></span>';
+    b.querySelector(".name").textContent = name;
+    const c = all.filter(n => includes(f, n)).length;
+    b.querySelector(".count").textContent = c || "";
+    b.onclick = () => selectFilter(f);
+    li.appendChild(b);
+    return li;
+  };
+  const filters = $("filters"); filters.replaceChildren(...FILTERS.map(f => navItem({ kind: f.kind }, f.name, f.icon)));
+  const tags = expandTagTree(all.filter(n => !n.trashed).flatMap(n => parseTags(n.text)));
+  $("tags-title").classList.toggle("hidden", tags.length === 0);
+  $("tags").replaceChildren(...tags.map(t => navItem({ kind: "tag", tag: t }, t.split("/").pop(), TAG_ICON, t.split("/").length - 1)));
+}
+
+function renderList() {
+  $("list-title").textContent = filterName(state.filter);
+  const isTrash = state.filter.kind === "trash";
+  $("empty-trash").classList.toggle("hidden", !isTrash);
+  $("new-note").classList.toggle("hidden", isTrash);
+  const notes = visibleNotes();
+  const ul = $("notes");
+  if (!notes.length) {
+    const li = document.createElement("li");
+    li.className = "empty";
+    li.textContent = state.search ? "No notes match “" + state.search + "”" : (isTrash ? "Trash is empty" : "No notes");
+    ul.replaceChildren(li);
+    return;
+  }
+  ul.replaceChildren(...notes.map(n => {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.className = "note-row" + (n.id === state.selectedId ? " active" : "");
+    b.innerHTML = '<div class="row-flex"><div class="main"><div class="t"><span></span>' + (n.pinned && !n.trashed ? '<b class="pin">PINNED</b>' : "") +
+                  '</div><div class="p"></div><div class="m"></div></div></div>';
+    const atts = attachmentsFor(n.id);
+    const thumbAtt = atts.find(a => a.thumbURL);
+    if (thumbAtt) {
+      const img = document.createElement("img");
+      img.className = "row-thumb"; img.alt = ""; img.loading = "lazy"; img.src = thumbAtt.thumbURL;
+      img.onerror = () => img.remove();
+      b.querySelector(".row-flex").appendChild(img);
+    }
+    b.querySelector(".t span").textContent = noteTitle(n.text);
+    const p = notePreview(n.text);
+    b.querySelector(".p").textContent = p;
+    if (!p) b.querySelector(".p").remove();
+    const m = b.querySelector(".m");
+    const time = document.createElement("span"); time.textContent = relTime(n.modifiedAt); m.appendChild(time);
+    if (atts.length) { const c = document.createElement("span"); c.textContent = "📎 " + atts.length; c.title = atts.length + " attachment" + (atts.length > 1 ? "s" : ""); m.appendChild(c); }
+    for (const t of parseTags(n.text).slice(0, 3)) { const s = document.createElement("span"); s.className = "tag"; s.textContent = "#" + t; m.appendChild(s); }
+    b.onclick = () => selectNote(n.id);
+    li.appendChild(b);
+    return li;
+  }));
+}
+
+function renderDetail() {
+  const n = state.notes.get(state.selectedId);
+  $("no-selection").classList.toggle("hidden", !!n);
+  $("doc").classList.toggle("hidden", !n);
+  for (const id of ["toggle-preview", "toggle-pin", "trash", "restore"]) $(id).classList.add("hidden");
+  $("trash-banner").classList.add("hidden");
+  $("meta").textContent = "";
+  renderAttachments(n);
+  if (!n) return;
+  $("toggle-preview").classList.remove("hidden");
+  $("toggle-preview").classList.toggle("on", state.preview);
+  $("trash-banner").classList.toggle("hidden", !n.trashed);
+  if (n.trashed) { $("restore").classList.remove("hidden"); }
+  else {
+    $("toggle-pin").classList.remove("hidden");
+    $("toggle-pin").classList.toggle("on", n.pinned);
+    $("trash").classList.remove("hidden");
+  }
+  const input = $("input");
+  if (input.value !== n.text) input.value = n.text;
+  input.readOnly = n.trashed;
+  $("hl").innerHTML = highlight(n.text);
+  const showPreview = state.preview || n.trashed;
+  $("editor").classList.toggle("hidden", showPreview);
+  $("preview").classList.toggle("hidden", !showPreview);
+  if (showPreview) $("preview").innerHTML = renderMarkdown(n.text);
+  renderMeta();
+}
+function attachmentsFor(noteId) {
+  const list = [];
+  for (const a of state.attachments.values()) if (a.noteId === noteId) list.push(a);
+  return list.sort((a, b) => a.createdAt - b.createdAt);
+}
+const PDF_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>';
+const PHOTO_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>';
+function renderAttachments(n) {
+  const box = $("attachments");
+  const atts = n ? attachmentsFor(n.id) : [];
+  box.classList.toggle("hidden", !atts.length);
+  box.replaceChildren(...atts.map(a => {
+    const b = document.createElement("button");
+    b.className = "att";
+    b.title = a.filename;
+    b.setAttribute("aria-label", (a.kind === "pdf" ? "PDF " : "Picture ") + a.filename);
+    b.innerHTML = '<div class="thumb"></div><div class="cap"></div>';
+    const thumb = b.querySelector(".thumb");
+    if (a.thumbURL) {
+      const img = document.createElement("img"); img.alt = ""; img.loading = "lazy"; img.src = a.thumbURL;
+      img.onerror = () => { img.remove(); thumb.insertAdjacentHTML("afterbegin", a.kind === "pdf" ? PDF_ICON : PHOTO_ICON); };
+      thumb.appendChild(img);
+    } else {
+      thumb.innerHTML = a.kind === "pdf" ? PDF_ICON : PHOTO_ICON;
+    }
+    if (a.kind === "pdf") thumb.insertAdjacentHTML("beforeend", '<span class="badge">PDF</span>');
+    b.querySelector(".cap").textContent = a.kind === "pdf" ? a.filename : (a.detail || a.filename);
+    b.onclick = () => openAttachment(a);
+    return b;
+  }));
+}
+async function openAttachment(a) {
+  // Open the tab right away (browsers block pop-ups opened after a delay), then point it at the file.
+  const isImage = a.kind !== "pdf";
+  if (!isImage && state.source instanceof DemoSource) {
+    const link = document.createElement("a");
+    link.href = a.fileURL; link.target = "_blank"; link.rel = "noopener";
+    link.click();
+    return;
+  }
+  const tab = isImage ? null : window.open("", "_blank");
+  const url = await state.source.freshFileURL(a);
+  if (!url) { if (tab) tab.close(); toast("This file hasn't finished syncing yet"); return; }
+  if (isImage) {
+    $("lb-img").src = url;
+    $("lb-img").alt = a.filename;
+    $("lb-name").textContent = a.filename + (a.detail ? " · " + a.detail : "");
+    $("lb-open").href = url;
+    $("lightbox").classList.remove("hidden");
+  } else if (tab) {
+    tab.location.href = url;
+  } else {
+    location.href = url;
+  }
+}
+function closeLightbox() { $("lightbox").classList.add("hidden"); $("lb-img").removeAttribute("src"); }
+
+function renderMeta() {
+  const n = state.notes.get(state.selectedId);
+  if (!n) return;
+  const words = n.text.length > 200000 ? Math.round(n.text.length / 6) : (n.text.match(/\S+/g) || []).length;
+  const saving = state.dirty.has(n.id) ? " · Saving…" : "";
+  $("meta").textContent = words + " words · Edited " + new Date(n.modifiedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) + saving;
+}
+function renderStatus(text) {
+  $("status").textContent = text || (state.lastSync ? "Synced " + new Date(state.lastSync).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : "");
+}
+function renderAll() { renderSidebar(); renderList(); renderDetail(); }
+
+function setView(v) { $("app").dataset.view = v; }
+
+/* ------------------------------------------------------------- actions */
+function discardIfBlank(id) {
+  const n = state.notes.get(id);
+  if (!n || !isBlank(n.text) || n.trashed || attachmentsFor(id).length) return;
+  state.notes.delete(id);
+  state.dirty.delete(id);
+  if (!state.newIds.delete(id)) state.source.remove([id]).catch(() => {});
+}
+function selectFilter(f) {
+  discardIfBlank(state.selectedId);
+  state.filter = f;
+  state.selectedId = null;
+  renderAll();
+  setView("list");
+}
+function selectNote(id) {
+  if (id !== state.selectedId) { flushSave(); discardIfBlank(state.selectedId); }
+  state.selectedId = id;
+  state.preview = false;
+  renderAll();
+  setView("detail");
+}
+function newNote() {
+  const now = Date.now();
+  const text = "# " + (state.filter.kind === "tag" ? "\n\n#" + state.filter.tag + " " : "");
+  const n = { id: uuid(), text, createdAt: now, modifiedAt: now, pinned: false, trashed: false, trashedAt: null, changeTag: null };
+  state.notes.set(n.id, n);
+  state.newIds.add(n.id);
+  if (state.filter.kind === "trash") state.filter = { kind: "all" };
+  selectNote(n.id);
+  const input = $("input");
+  input.focus();
+  input.setSelectionRange(2, 2);
+}
+function updateText(text) {
+  const n = state.notes.get(state.selectedId);
+  if (!n || n.text === text) return;
+  n.text = text;
+  n.modifiedAt = Date.now();
+  // Re-highlighting a very long note on every key is slow, so wait for a pause.
+  clearTimeout(updateText.hlTimer);
+  if (text.length < 60000) $("hl").innerHTML = highlight(text);
+  else {
+    $("hl").textContent = text + "\n ";   // keeps the layout right while typing
+    updateText.hlTimer = setTimeout(() => { if (state.notes.get(state.selectedId) === n) $("hl").innerHTML = highlight(n.text); }, 400);
+  }
+  scheduleSave(n.id, text.length > 60000 ? 2000 : 900);
+  clearTimeout(updateText.listTimer);
+  updateText.listTimer = setTimeout(() => { renderSidebar(); renderList(); }, 250);
+}
+function setFlag(n, changes) {
+  Object.assign(n, changes);
+  scheduleSave(n.id, 0);
+  renderAll();
+}
+
+/* ------------------------------------------------------------- saving */
+const saveTimers = new Map();
+function scheduleSave(id, delay = 900) {
+  state.dirty.add(id);
+  renderMeta();
+  clearTimeout(saveTimers.get(id));
+  saveTimers.set(id, setTimeout(() => saveNow(id), delay));
+}
+function flushSave() { for (const id of [...saveTimers.keys()]) { clearTimeout(saveTimers.get(id)); saveNow(id); } }
+async function saveNow(id) {
+  saveTimers.delete(id);
+  const n = state.notes.get(id);
+  if (!n || !state.dirty.has(id)) return;
+  if (isBlank(n.text) && state.newIds.has(id)) return;   // don't upload empty new notes
+  const isNew = state.newIds.has(id);
+  const snapshot = n.text;
+  try {
+    await state.source.save(n, isNew);
+    state.newIds.delete(id);
+    if (n.text === snapshot) state.dirty.delete(id);
+    state.lastSync = Date.now();
+    renderStatus();
+  } catch (e) {
+    console.error(e);
+    toast("Couldn't save to iCloud — will retry");
+    scheduleSave(id, 5000);
+  }
+  if (id === state.selectedId) renderMeta();
+}
+window.addEventListener("beforeunload", (e) => {
+  flushSave();
+  if (state.dirty.size) { e.preventDefault(); e.returnValue = ""; }
+});
+
+/* ------------------------------------------------------------- syncing */
+async function sync() {
+  if (state.syncing || !state.source) return;
+  state.syncing = true;
+  renderStatus("Syncing…");
+  try {
+    const { upserts, deletes, attachments = [] } = await state.source.changes();
+    for (const a of attachments) state.attachments.set(a.id, a);
+    let changedOpen = false;
+    for (const r of upserts) {
+      if (state.dirty.has(r.id)) { const local = state.notes.get(r.id); if (local) local.changeTag = r.changeTag; continue; }
+      const prev = state.notes.get(r.id);
+      if (r.id === state.selectedId && prev && prev.text !== r.text) changedOpen = true;
+      state.notes.set(r.id, r);
+    }
+    for (const id of deletes) { state.attachments.delete(id); if (!state.dirty.has(id)) state.notes.delete(id); }
+    if (state.selectedId && !state.notes.has(state.selectedId)) state.selectedId = null;
+    state.lastSync = Date.now();
+    if (upserts.length || deletes.length || attachments.length) {
+      renderSidebar(); renderList();
+      if (attachments.length) renderAttachments(state.notes.get(state.selectedId));
+      if (changedOpen || !state.selectedId || state.preview) {
+        // Keep the cursor where it was when another device changed the open note.
+        const input = $("input"), pos = input.selectionStart;
+        renderDetail();
+        if (document.activeElement === input) input.setSelectionRange(pos, pos);
+      } else renderMeta();
+    }
+    renderStatus();
+  } catch (e) {
+    console.error(e);
+    renderStatus("Offline — retrying");
+  } finally {
+    state.syncing = false;
+  }
+}
+let pollTimer;
+function startPolling() {
+  clearInterval(pollTimer);
+  pollTimer = setInterval(() => { if (document.visibilityState === "visible") sync(); }, 20000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") sync(); });
+  window.addEventListener("focus", sync);
+}
+
+/* ------------------------------------------------------------- editor behaviours */
+const input = $("input");
+input.addEventListener("input", () => updateText(input.value));
+
+function replaceRange(start, end, text, selStart, selEnd) {
+  input.focus();
+  input.setSelectionRange(start, end);
+  // execCommand keeps the browser's undo stack working; fall back if unsupported.
+  if (!document.execCommand || !document.execCommand("insertText", false, text)) {
+    input.setRangeText(text, start, end, "end");
+  }
+  if (selStart != null) input.setSelectionRange(selStart, selEnd ?? selStart);
+  updateText(input.value);
+}
+function wrap(marker) {
+  const { selectionStart: s, selectionEnd: e, value: v } = input;
+  const m = marker.length, sel = v.slice(s, e);
+  if (s >= m && v.slice(s - m, s) === marker && v.slice(e, e + m) === marker) {
+    replaceRange(s - m, e + m, sel, s - m, e - m);
+  } else {
+    replaceRange(s, e, marker + sel + marker, s + m, e + m);
+  }
+}
+input.addEventListener("keydown", (ev) => {
+  const mod = ev.metaKey || ev.ctrlKey;
+  if (mod && !ev.altKey) {
+    const k = ev.key.toLowerCase();
+    if (k === "b") { ev.preventDefault(); return wrap("**"); }
+    if (k === "i") { ev.preventDefault(); return wrap("*"); }
+    if (ev.shiftKey && k === "x") { ev.preventDefault(); return wrap("~~"); }
+    if (ev.shiftKey && k === "m") { ev.preventDefault(); return wrap("=="); }
+    if (ev.shiftKey && k === "k") { ev.preventDefault(); return wrap("`"); }
+  }
+  if (ev.key === "Enter" && !ev.shiftKey && !mod && input.selectionStart === input.selectionEnd && !ev.isComposing) {
+    const v = input.value, pos = input.selectionStart;
+    const lineStart = v.lastIndexOf("\n", pos - 1) + 1;
+    const before = v.slice(lineStart, pos);
+    const m = before.match(/^(\s*)(?:([-*+]) \[[ xX]\] |([-*+]) |(\d+)\. |(>) ?)/);
+    if (!m) return;
+    ev.preventDefault();
+    if (before === m[0]) { replaceRange(lineStart, pos, "", lineStart); return; }   // empty item ends the list
+    const next = m[2] ? m[1] + m[2] + " [ ] " : m[3] ? m[1] + m[3] + " " : m[4] ? m[1] + (+m[4] + 1) + ". " : m[1] + "> ";
+    replaceRange(pos, pos, "\n" + next, pos + 1 + next.length);
+  }
+  if (ev.key === "Tab" && !mod) {
+    ev.preventDefault();
+    replaceRange(input.selectionStart, input.selectionEnd, "\t", input.selectionStart + 1);
+  }
+});
+
+$("preview").addEventListener("click", (ev) => {
+  const n = state.notes.get(state.selectedId);
+  if (!n) return;
+  const box = ev.target.closest("input[type=checkbox]");
+  if (box && !n.trashed) {
+    const lines = n.text.split("\n");
+    const i = +box.dataset.line;
+    lines[i] = lines[i].replace(/\[( |x|X)\]/, box.checked ? "[x]" : "[ ]");
+    n.text = lines.join("\n");
+    n.modifiedAt = Date.now();
+    scheduleSave(n.id, 300);
+    renderAll();
+    return;
+  }
+  const tag = ev.target.closest(".tag");
+  if (tag) selectFilter({ kind: "tag", tag: tag.dataset.tag });
+});
+
+/* ------------------------------------------------------------- buttons */
+$("new-note").onclick = newNote;
+$("lb-close").onclick = closeLightbox;
+$("lightbox").addEventListener("click", (e) => { if (e.target.id === "lightbox") closeLightbox(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("lightbox").classList.contains("hidden")) closeLightbox(); });
+$("search").addEventListener("input", (e) => { state.search = e.target.value; renderList(); });
+$("refresh").onclick = sync;
+$("back-to-sidebar").onclick = () => setView("sidebar");
+$("back-to-list").onclick = () => { flushSave(); discardIfBlank(state.selectedId); state.selectedId = null; renderAll(); setView("list"); };
+$("toggle-preview").onclick = () => { state.preview = !state.preview; renderDetail(); };
+$("toggle-pin").onclick = () => { const n = state.notes.get(state.selectedId); if (n) setFlag(n, { pinned: !n.pinned }); };
+$("trash").onclick = () => {
+  const n = state.notes.get(state.selectedId);
+  if (!n) return;
+  setFlag(n, { trashed: true, pinned: false, trashedAt: Date.now() });
+  state.selectedId = null; renderAll(); setView("list");
+  toast("Moved to Trash");
+};
+$("restore").onclick = () => { const n = state.notes.get(state.selectedId); if (n) { setFlag(n, { trashed: false, trashedAt: null }); toast("Restored"); } };
+$("empty-trash").onclick = async () => {
+  const ids = [...state.notes.values()].filter(n => n.trashed).map(n => n.id);
+  if (!ids.length || !confirm("Permanently delete " + ids.length + " note" + (ids.length > 1 ? "s" : "") + " in the Trash? This removes them from all your devices.")) return;
+  try {
+    await state.source.remove(ids);
+    ids.forEach(id => state.notes.delete(id));
+    state.selectedId = null; renderAll();
+  } catch (e) { console.error(e); toast("Couldn't empty the Trash"); }
+};
+document.addEventListener("keydown", (ev) => {
+  if (!ev.altKey || $("app").classList.contains("hidden")) return;
+  if (ev.code === "KeyN") { ev.preventDefault(); newNote(); }
+  if (ev.code === "KeyP" && state.selectedId) { ev.preventDefault(); $("toggle-preview").click(); }
+  if (ev.code === "KeyF") { ev.preventDefault(); $("search").focus(); }
+});
+
+/* ======================================================================
+   Start-up
+   ====================================================================== */
+function show(id) { for (const s of ["setup", "signin", "loading", "app"]) $(s).classList.toggle("hidden", s !== id); }
+
+function currentConfig() {
+  const saved = store.get("kodiak.config") || {};
+  return { ...DEFAULTS, ...Object.fromEntries(Object.entries(saved).filter(([, v]) => v)) };
+}
+
+async function startWith(source) {
+  state.source = source;
+  show("loading");
+  try {
+    await source.start(
+      async () => {
+        show("app");
+        renderAll();
+        await sync();
+        startPolling();
+        if (matchMedia("(max-width: 860px)").matches) setView("list");
+      },
+      (err) => {
+        state.notes.clear(); state.attachments.clear(); state.selectedId = null;
+        show("signin");
+        const box = $("signin-error");
+        box.classList.toggle("hidden", !err);
+        if (err) box.textContent = (err.ckErrorCode || "") + " " + (err.reason || err.message || err);
+      }
+    );
+  } catch (e) {
+    console.error(e);
+    show("signin");
+    $("signin-error").classList.remove("hidden");
+    $("signin-error").textContent = (e.ckErrorCode ? e.ckErrorCode + ": " : "") + (e.reason || e.message || e);
+  }
+}
+
+$("setup-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  store.set("kodiak.config", {
+    containerIdentifier: $("cfg-container").value.trim(),
+    apiToken: $("cfg-token").value.trim(),
+    environment: $("cfg-env").value
+  });
+  startWith(new CloudSource(currentConfig()));
+});
+$("open-demo").onclick = () => { history.replaceState(null, "", "?demo"); startWith(new DemoSource()); };
+$("reset-config").onclick = () => { store.del("kodiak.config"); location.reload(); };
+
+(function boot() {
+  if (new URLSearchParams(location.search).has("demo")) return startWith(new DemoSource());
+  const cfg = currentConfig();
+  if (!cfg.apiToken) {
+    $("cfg-container").value = cfg.containerIdentifier;
+    $("cfg-env").value = cfg.environment;
+    show("setup");
+    return;
+  }
+  startWith(new CloudSource(cfg));
+})();
+</script>
+</body>
+</html>
